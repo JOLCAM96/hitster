@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16112a">
+<title>Hitster casero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16112a;--panel:#221a3d;--line:#3a2f63;--ink:#f6f2ff;--mute:#a99fcc;--pink:#ff3d7f;--yel:#ffd23f;--teal:#2ee6c5;--red:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));min-height:100vh}
+h1,h2,.big{font-family:"Archivo Black",Inter,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:34px}h2{font-size:22px}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+.hidden{display:none!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#120e22;color:var(--ink);min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button{font:700 16px Inter,sans-serif;min-height:46px;border-radius:14px;border:0;padding:10px 16px;cursor:pointer;color:#16112a;background:var(--yel)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.pink{background:var(--pink);color:#fff}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.mute{color:var(--mute);font-size:14px}
+code{background:#120e22;padding:8px 10px;border-radius:8px;display:block;overflow-wrap:anywhere;font-size:13px;margin:6px 0}
+ol{padding-left:20px;margin:8px 0}li{margin:4px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chip{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.turn{margin:8px 0 12px;font-size:15px;color:var(--mute)}.turn b{color:var(--ink);font-size:20px}
+.card{position:relative;aspect-ratio:1/1;max-height:46vh;margin:0 auto;border-radius:24px;display:grid;place-items:center;text-align:center;padding:20px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#5b2bd6,#2a1460 60%,#1a0f3a);box-shadow:0 18px 40px #0008}
+.vinyl{width:62%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 3px,#1d1d1d 3px 5px);display:grid;place-items:center;box-shadow:0 0 0 6px #0004}
+.vinyl span{width:34%;aspect-ratio:1;border-radius:50%;background:var(--pink);display:grid;place-items:center;font:28px "Archivo Black";color:#fff}
+.spin{animation:spin 2.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.card.rev{background:#000;padding:0}
+.card.rev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.card .info{position:relative;padding:18px}
+.card .yr{font:clamp(64px,22vw,110px)/1 "Archivo Black";color:var(--yel);text-shadow:0 4px 18px #000}
+.card .t{font-weight:800;font-size:20px;margin-top:6px;text-shadow:0 2px 8px #000}
+.card .a{color:#e9e2ff;text-shadow:0 2px 8px #000}
+.res{margin:12px 0;padding:12px;border-radius:14px;text-align:center;font-weight:800;font-size:18px}
+.res.ok{background:#0d3d34;color:var(--teal)}.res.ko{background:#46131c;color:#ffb3b3}
+.tools{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.tools button{flex:1 1 130px}
+.tl{list-style:none;margin:8px 0;padding:0}
+.tl li{margin:0}
+.tc{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:6px 0}
+.tc .y{font:22px "Archivo Black";color:var(--yel);flex:none;width:64px}
+.tc .n{font-size:14px;line-height:1.3;overflow:hidden}.tc .n div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc.new{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.slot{width:100%;min-height:44px;background:transparent;border:2px dashed var(--line);color:var(--mute);font-weight:600;font-size:14px;margin:2px 0}
+.slot.sel{border-style:solid;border-color:var(--pink);background:#ff3d7f22;color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
+.bar .in{max-width:560px;margin:0 auto;display:flex;gap:8px}.bar button{flex:1;min-height:56px;font-size:18px}
+.toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:528px;margin:0 auto;background:#fff;color:#16112a;padding:12px 14px;border-radius:12px;font-weight:600;z-index:9;box-shadow:0 8px 24px #0007}
+.menu{position:absolute;right:16px;top:60px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;z-index:8;width:220px}
+.win{text-align:center;padding:40px 0}.win .big{font-size:44px;color:var(--yel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+<!-- 1. Configuración de Spotify -->
+<section id="sSetup" class="hidden">
+  <h1>Hitster casero</h1>
+  <p class="mute">Adivina el año de cada canción y ordénalas en tu línea de tiempo.</p>
+  <div class="panel">
+    <h2>Conectar Spotify</h2>
+    <ol class="mute">
+      <li>En developer.spotify.com → Dashboard → <b>Create app</b>. Marca <b>Web API</b>.</li>
+      <li>En <b>Redirect URI</b> pega exactamente esta dirección:</li>
+    </ol>
+    <code id="redir"></code>
+    <button class="ghost" id="copyRedir" type="button">Copiar dirección</button>
+    <label for="cid">Client ID de tu app</label>
+    <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ej. 3f9a…">
+    <p class="mute">Si alguien más va a iniciar sesión, añade su email en <b>User Management</b> de la app (máx. 5).</p>
+    <button id="login" class="pink" type="button" style="width:100%;margin-top:8px">Conectar con Spotify</button>
+  </div>
+</section>
+
+<!-- 2. Preparar partida -->
+<section id="sLobby" class="hidden">
+  <div class="top"><h1>Nueva partida</h1><button class="ghost" id="logout" type="button">Salir</button></div>
+  <button id="resume" class="hidden" type="button" style="width:100%;margin-top:14px">Continuar partida guardada</button>
+  <div class="panel">
+    <label for="pl">Playlist (tuya o colaborativa)</label>
+    <select id="pl"><option>Cargando…</option></select>
+    <p class="mute">Spotify solo deja leer playlists que son tuyas. Si quieres usar una ajena, copia sus canciones a una playlist nueva.</p>
+    <label>Jugadores o equipos</label>
+    <div id="players"></div>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="addP" type="button">+ Jugador</button><button class="ghost" id="delP" type="button">− Quitar</button></div>
+    <label for="target">Cartas para ganar</label>
+    <select id="target"><option>5</option><option>8</option><option selected>10</option><option>12</option><option>15</option></select>
+  </div>
+</section>
+
+<!-- 3. Juego -->
+<section id="sGame" class="hidden">
+  <div class="top"><div class="chips" id="chips"></div><button class="ghost" id="menuBtn" type="button" style="flex:none" aria-label="Menú">☰</button></div>
+  <div class="menu hidden" id="menu">
+    <button class="ghost" id="mNew" type="button">Terminar partida</button>
+    <button class="ghost" id="mOut" type="button">Cerrar sesión</button>
+  </div>
+  <div class="turn" id="turn"></div>
+  <div id="cardBox"></div>
+  <div id="extra"></div>
+  <h2 style="margin-top:18px" id="tlTitle"></h2>
+  <p class="mute" id="tlHint"></p>
+  <ul class="tl" id="tl"></ul>
+</section>
+
+</div>
+<div class="bar hidden" id="bar"><div class="in" id="barIn"></div></div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REDIRECT=location.origin+location.pathname;
+const SCOPES='user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
+const DEFAULT_CID='3154ce7b898b4fc3b7d835626f3360fb';
+let clientId=LS.get('hx_cid','')||DEFAULT_CID, auth=LS.get('hx_auth',null), G=LS.get('hx_game',null), years=LS.get('hx_years',{});
+let playing=false, menuOpen=false, editYear=false, wake=null, toastT;
+const save=()=>LS.set('hx_game',G);
+const yr=t=>years[t.id]??t.year;
+
+function toast(m,ms=4500){const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),ms)}
+function show(id){for(const s of ['sSetup','sLobby','sGame'])$('#'+s).classList.toggle('hidden',s!==id)}
+function bar(html){const b=$('#bar');b.classList.toggle('hidden',!html);$('#barIn').innerHTML=html||''}
+
+/* ---------- Spotify: login PKCE ---------- */
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  const id=$('#cid').value.trim();
+  if(!id){toast('Pega primero tu Client ID');return}
+  clientId=id;LS.set('hx_cid',id);
+  const raw=crypto.getRandomValues(new Uint8Array(64)), ver=b64u(raw);
+  const chal=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  const st=b64u(crypto.getRandomValues(new Uint8Array(12)));
+  LS.set('hx_ver',ver);LS.set('hx_state',st);
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIRECT,code_challenge_method:'S256',code_challenge:chal,scope:SCOPES,state:st});
+}
+async function token(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,...body})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.error||'Error de login');
+  auth={access:j.access_token,refresh:j.refresh_token||auth?.refresh,exp:Date.now()+((j.expires_in||3600)-60)*1000};
+  LS.set('hx_auth',auth);
+}
+function logout(){auth=null;LS.del('hx_auth');show('sSetup');bar('')}
+async function api(path,opt={}){
+  if(!auth)throw new Error('Sin sesión');
+  if(Date.now()>auth.exp){try{await token({grant_type:'refresh_token',refresh_token:auth.refresh})}catch(e){logout();throw new Error('La sesión caducó, vuelve a conectar')}}
+  const r=await fetch(path.startsWith('http')?path:'https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+auth.access,'Content-Type':'application/json'}});
+  if(r.status===204||r.status===202)return null;
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok){const e=new Error(j?.error?.message||('Error '+r.status));e.status=r.status;e.reason=j?.error?.reason;throw e}
+  return j;
+}
+
+/* ---------- Lobby ---------- */
+let names=LS.get('hx_names',['Jugador 1','Jugador 2']);
+function renderPlayers(){$('#players').innerHTML=names.map((n,i)=>`<input data-i="${i}" value="${esc(n)}" aria-label="Jugador ${i+1}" style="margin:4px 0">`).join('')}
+$('#players').addEventListener('input',e=>{const i=+e.target.dataset.i;names[i]=e.target.value;LS.set('hx_names',names)});
+$('#addP').onclick=()=>{if(names.length<8){names.push('Jugador '+(names.length+1));LS.set('hx_names',names);renderPlayers()}};
+$('#delP').onclick=()=>{if(names.length>1){names.pop();LS.set('hx_names',names);renderPlayers()}};
+
+async function openLobby(){
+  show('sLobby');renderPlayers();
+  $('#resume').classList.toggle('hidden',!(G&&G.phase!=='end'));
+  bar('<button class="pink" id="start" type="button">Empezar partida</button>');
+  $('#start').onclick=startGame;
+  try{
+    const me=await api('/me');
+    const out=[];let url='/me/playlists?limit=50';
+    while(url&&out.length<300){const j=await api(url);out.push(...(j.items||[]).filter(p=>p&&(p.owner?.id===me.id||p.collaborative)));url=j.next}
+    const last=LS.get('hx_pl','');
+    $('#pl').innerHTML=out.length?out.map(p=>`<option value="${esc(p.id)}" ${p.id===last?'selected':''}>${esc(p.name)} (${esc((p.items||p.tracks)?.total??'?')})</option>`).join(''):'<option value="">No tienes playlists propias</option>';
+  }catch(e){
+    if(e.status===403)toast('Spotify rechazó el acceso. Revisa que tu email esté en User Management de la app.',8000);
+    else toast(e.message);
+  }
+}
+async function loadTracks(pid){
+  const out=[],seen=new Set();
+  let url=`/playlists/${pid}/items?limit=50`,first=true;
+  while(url){
+    let j;
+    try{j=await api(url)}catch(e){if(first&&e.status===404){url=`/playlists/${pid}/tracks?limit=50`;first=false;continue}throw e}
+    first=false;
+    for(const it of j.items||[]){
+      const t=it.item||it.track;
+      if(!t||t.type!=='track'||t.is_local||!t.id||seen.has(t.id)||!t.album?.release_date)continue;
+      seen.add(t.id);
+      const im=t.album.images||[];
+      out.push({id:t.id,uri:t.uri,title:t.name,artist:(t.artists||[]).map(a=>a.name).join(', '),year:parseInt(t.album.release_date.slice(0,4),10),img:(im[1]||im[0])?.url||''});
+    }
+    url=j.next;
+  }
+  return out;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+async function startGame(){
+  const pid=$('#pl').value;if(!pid){toast('Elige una playlist');return}
+  const ps=names.map(n=>n.trim()).filter(Boolean);if(!ps.length){toast('Añade al menos un jugador');return}
+  LS.set('hx_pl',pid);
+  $('#start').disabled=true;$('#start').textContent='Cargando canciones…';
+  try{
+    const deck=shuffle(await loadTracks(pid));
+    if(deck.length<ps.length*2+5){toast(`La playlist solo tiene ${deck.length} canciones válidas. Usa una más grande.`);return}
+    G={players:ps.map(n=>({name:n,cards:[],tokens:2})),turn:0,deck,target:+$('#target').value,cur:null,slot:null,phase:'idle',bonus:false,lastOk:null};
+    G.players.forEach(p=>p.cards.push(G.deck.pop()));
+    save();openGame();
+  }catch(e){toast('No pude leer la playlist: '+e.message)}
+  finally{const b=$('#start');if(b){b.disabled=false;b.textContent='Empezar partida'}}
+}
+$('#resume').onclick=()=>openGame();
+
+/* ---------- Reproducción ---------- */
+async function device(){
+  const j=await api('/me/player/devices');const ds=(j?.devices||[]).filter(d=>!d.is_restricted);
+  return ds.find(d=>d.is_active)||ds.find(d=>d.type==='Smartphone')||ds[0];
+}
+async function playUri(uri){
+  try{
+    const d=await device();
+    if(!d){toast('No encuentro Spotify. Abre la app de Spotify, pon cualquier canción 2 segundos, vuelve aquí y pulsa ▶ otra vez.',9000);playing=false;return renderGame()}
+    await api('/me/player/play?device_id='+encodeURIComponent(d.id),{method:'PUT',body:JSON.stringify({uris:[uri]})});
+    playing=true;
+  }catch(e){
+    playing=false;
+    toast(e.reason==='PREMIUM_REQUIRED'?'Spotify necesita una cuenta Premium para controlar la reproducción.':'No se pudo reproducir: '+e.message,7000);
+  }
+  renderGame();
+}
+async function togglePause(){
+  try{if(playing){await api('/me/player/pause',{method:'PUT'});playing=false}else{await api('/me/player/play',{method:'PUT'});playing=true}}catch(e){toast(e.message)}
+  renderGame();
+}
+async function stopMusic(){if(playing){playing=false;try{await api('/me/player/pause',{method:'PUT'})}catch(e){}}}
+async function keepAwake(){try{if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+
+/* ---------- Juego ---------- */
+const P=()=>G.players[G.turn];
+const sorted=p=>p.cards.slice().sort((a,b)=>yr(a)-yr(b));
+function isOk(){
+  const c=sorted(P()),y=yr(G.cur),prev=c[G.slot-1],next=c[G.slot];
+  return(!prev||yr(prev)<=y)&&(!next||y<=yr(next));
+}
+function draw(){
+  if(!G.deck.length){toast('Se acabaron las canciones de la playlist');return false}
+  G.cur=G.deck.pop();G.slot=null;G.bonus=false;editYear=false;return true;
+}
+async function listen(){
+  if(!G.cur&&!draw())return;
+  G.phase='guess';save();keepAwake();renderGame();await playUri(G.cur.uri);
+}
+async function skip(){
+  const p=P();if(p.tokens<1)return toast('No te quedan fichas');
+  p.tokens--;if(!draw())return;save();renderGame();await playUri(G.cur.uri);
+}
+function reveal(){if(G.slot==null)return toast('Elige primero dónde colocarla');G.phase='reveal';editYear=false;save();renderGame()}
+async function nextTurn(){
+  const p=P(),ok=isOk();
+  if(ok)p.cards.push(G.cur);
+  if(G.bonus)p.tokens=Math.min(5,p.tokens+1);
+  G.cur=null;G.slot=null;G.bonus=false;
+  if(p.cards.length>=G.target){G.phase='end';G.winner=G.turn}
+  else{G.turn=(G.turn+1)%G.players.length;G.phase='idle'}
+  save();await stopMusic();renderGame();scrollTo({top:0,behavior:'smooth'});
+}
+function openGame(){show('sGame');renderGame()}
+
+function renderGame(){
+  if(!G)return openLobby();
+  const p=P();
+  $('#chips').innerHTML=G.players.map((q,i)=>`<span class="chip ${i===G.turn&&G.phase!=='end'?'on':''}">${esc(q.name)} · ${q.cards.length}/${G.target} · 🪙${q.tokens}</span>`).join('');
+  $('#menu').classList.toggle('hidden',!menuOpen);
+
+  if(G.phase==='end'){
+    const w=G.players[G.winner];
+    $('#turn').innerHTML='';$('#extra').innerHTML='';
+    $('#cardBox').innerHTML=`<div class="win"><div class="big">¡${esc(w.name)} gana!</div><p class="mute">${w.cards.length} canciones bien colocadas</p></div>`;
+    renderTimeline(w,false);
+    bar('<button class="pink" id="again" type="button">Nueva partida</button>');$('#again').onclick=()=>{G=null;LS.del('hx_game');openLobby()};
+    return;
+  }
+
+  $('#turn').innerHTML=`Turno de <b>${esc(p.name)}</b> · quedan ${G.deck.length} canciones`;
+  let card='',extra='';
+  if(G.phase==='idle'){
+    card=`<div class="card"><div><div class="vinyl"><span>?</span></div><p style="margin:14px 0 0;font-weight:700">Pásale el móvil a ${esc(p.name)}</p></div></div>`;
+    bar('<button class="pink" id="go" type="button">▶ Escuchar canción</button>');$('#go').onclick=listen;
+  }else if(G.phase==='guess'){
+    card=`<div class="card"><div class="vinyl ${playing?'spin':''}"><span>?</span></div></div>`;
+    extra=`<div class="tools"><button class="ghost" id="pp" type="button">${playing?'⏸ Pausa':'▶ Reanudar'}</button><button class="ghost" id="rp" type="button">↺ Desde el inicio</button><button class="ghost" id="sk" type="button" ${p.tokens<1?'disabled':''}>Saltar (−1 🪙)</button></div>`;
+    bar(`<button class="pink" id="rv" type="button" ${G.slot==null?'disabled':''}>Revelar</button>`);$('#rv').onclick=reveal;
+  }else{
+    const c=G.cur,ok=isOk();
+    card=`<div class="card rev">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div class="info"><div class="yr">${esc(yr(c))}</div><div class="t">${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
+    extra=`<div class="res ${ok?'ok':'ko'}">${ok?'¡Correcto! Se queda la carta':'Fallo. La carta se descarta'}</div>
+      <div class="tools"><button class="ghost" id="bn" type="button">${G.bonus?'✓ +1 ficha (título y artista)':'Acertó título y artista: +1 🪙'}</button><button class="ghost" id="ey" type="button">Corregir año</button><button class="ghost" id="pp" type="button">${playing?'⏸ Pausa':'▶ Seguir oyendo'}</button></div>
+      ${editYear?`<div class="panel"><label for="yIn">Año real de la canción original</label><div class="row"><input id="yIn" type="number" inputmode="numeric" min="1900" max="2100" value="${esc(yr(c))}"><button id="ySave" type="button" style="flex:none">Guardar</button></div><p class="mute">Spotify a veces da el año de una remasterización. Tu corrección se recuerda para próximas partidas.</p></div>`:''}`;
+    bar('<button class="pink" id="nx" type="button">Siguiente turno</button>');$('#nx').onclick=nextTurn;
+  }
+  $('#cardBox').innerHTML=card;$('#extra').innerHTML=extra;
+  const on=(id,f)=>{const el=$('#'+id);if(el)el.onclick=f};
+  on('pp',togglePause);on('rp',()=>playUri(G.cur.uri));on('sk',skip);
+  on('bn',()=>{G.bonus=!G.bonus;save();renderGame()});
+  on('ey',()=>{editYear=!editYear;renderGame();setTimeout(()=>$('#yIn')?.focus(),50)});
+  on('ySave',()=>{const v=parseInt($('#yIn').value,10);if(!(v>=1900&&v<=2100))return toast('Año no válido');years[G.cur.id]=v;LS.set('hx_years',years);editYear=false;save();renderGame()});
+  renderTimeline(p,G.phase==='guess');
+}
+
+function renderTimeline(p,slots){
+  const c=sorted(p);
+  $('#tlTitle').textContent='Línea de tiempo de '+p.name;
+  $('#tlHint').textContent=slots?'Toca el hueco donde crees que va la canción.':G.phase==='reveal'?'':'';
+  const card=(x,cls='')=>`<li><div class="tc ${cls}"><div class="y">${esc(yr(x))}</div><div class="n"><div><b>${esc(x.title)}</b></div><div class="mute">${esc(x.artist)}</div></div></div></li>`;
+  const slot=i=>`<li><button type="button" class="slot ${G.slot===i?'sel':''}" data-s="${i}">${G.slot===i?'▸ Aquí':i===0?'Antes de todas':i===c.length?'Después de todas':'Entre estas dos'}</button></li>`;
+  let h='';
+  if(G.phase==='reveal'){
+    const ok=isOk();
+    c.forEach((x,i)=>{if(i===G.slot)h+=card(G.cur,ok?'new':'');h+=card(x)});
+    if(G.slot===c.length)h+=card(G.cur,ok?'new':'');
+  }else{
+    c.forEach((x,i)=>{if(slots)h+=slot(i);h+=card(x)});
+    if(slots)h+=slot(c.length);
+  }
+  $('#tl').innerHTML=h;
+}
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b||G.phase!=='guess')return;G.slot=+b.dataset.s;save();renderGame()});
+$('#menuBtn').onclick=()=>{menuOpen=!menuOpen;renderGame()};
+$('#mNew').onclick=async()=>{menuOpen=false;await stopMusic();G=null;LS.del('hx_game');openLobby()};
+$('#mOut').onclick=()=>{menuOpen=false;logout()};
+$('#logout').onclick=logout;
+$('#login').onclick=login;
+$('#redir').textContent=REDIRECT;
+$('#cid').value=clientId;
+if(clientId===DEFAULT_CID){for(const el of document.querySelectorAll('#sSetup ol,#redir,#copyRedir,label[for=cid],#cid'))el.classList.add('hidden')}
+$('#copyRedir').onclick=async()=>{try{await navigator.clipboard.writeText(REDIRECT);toast('Copiada',1500)}catch(e){toast('Mantén pulsado el texto para copiarlo')}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&G.phase==='guess')keepAwake()});
+
+/* ---------- Arranque ---------- */
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('error')){toast('Spotify: '+q.get('error'));history.replaceState(null,'',REDIRECT)}
+  if(q.get('code')){
+    history.replaceState(null,'',REDIRECT);
+    if(q.get('state')!==LS.get('hx_state',null)){toast('Login no válido, inténtalo de nuevo');return show('sSetup')}
+    try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:LS.get('hx_ver','')})}
+    catch(e){toast('Error al conectar: '+e.message,8000);return show('sSetup')}
+  }
+  if(!auth||!clientId)return show('sSetup');
+  if(G&&G.phase!=='end')openGame();else openLobby();
+})();
+}
+</script>
+</body>
+</html>
