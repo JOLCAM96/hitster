@@ -445,7 +445,7 @@ async function findUri(c){
   const clean=s=>s.replace(/\(.*?\)|\[.*?\]/g,'').replace(/["']/g,'').trim();
   const bad=/karaoke|live|en vivo|directo|remix|cover|instrumental|sped up|tribute/i;
   for(const q of [`track:${clean(c.title)} artist:${clean(c.artist.split(/,| & | y /)[0])}`,`${clean(c.title)} ${clean(c.artist)}`]){
-    const j=await api('/search?type=track&limit=10&market=from_token&q='+encodeURIComponent(q));
+    const j=await api('/search?type=track&limit=10&q='+encodeURIComponent(q));
     const items=j?.tracks?.items||[];
     const t=items.find(x=>!bad.test(x.name))||items[0];
     if(t){const im=t.album?.images||[];c.uri=t.uri;c.img=(im[1]||im[0])?.url||'';return true}
