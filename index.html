@@ -53,6 +53,7 @@ ol{padding-left:20px;margin:8px 0}li{margin:4px 0}
 .tc .n{font-size:14px;line-height:1.3;overflow:hidden}.tc .n div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc.new{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
 .slot{width:100%;min-height:44px;background:transparent;border:2px dashed var(--line);color:var(--mute);font-weight:600;font-size:14px;margin:2px 0}
+.slot.st{border-style:solid;border-color:var(--teal);background:#2ee6c522;color:var(--ink)}
 .slot.sel{border-style:solid;border-color:var(--pink);background:#ff3d7f22;color:var(--ink)}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
 .bar .in{max-width:560px;margin:0 auto;display:flex;gap:8px}.bar button{flex:1;min-height:56px;font-size:18px}
@@ -432,13 +433,15 @@ async function keepAwake(){try{if(!wake&&navigator.wakeLock){wake=await navigato
 /* ---------- Juego ---------- */
 const P=()=>G.players[G.turn];
 const sorted=p=>p.cards.slice().sort((a,b)=>yr(a)-yr(b));
-function isOk(){
-  const c=sorted(P()),y=yr(G.cur),prev=c[G.slot-1],next=c[G.slot];
+function okAt(s){
+  const c=sorted(P()),y=yr(G.cur),prev=c[s-1],next=c[s];
   return(!prev||yr(prev)<=y)&&(!next||y<=yr(next));
 }
+const isOk=()=>okAt(G.slot);
+const stealOk=()=>G.thief!=null&&G.stealSlot!=null&&okAt(G.stealSlot);
 function draw(){
   if(!G.deck.length){toast('Se acabaron las canciones de la playlist');return false}
-  G.cur=G.deck.pop();G.slot=null;G.bonus=false;editYear=false;return true;
+  G.cur=G.deck.pop();G.slot=null;G.bonus=false;G.thief=null;G.stealSlot=null;editYear=false;return true;
 }
 /* Busca en Spotify las canciones de las listas preparadas (el año viene de la lista) */
 async function findUri(c){
@@ -469,13 +472,17 @@ async function skip(){
   const p=P();if(p.tokens<1)return toast('No te quedan fichas');
   p.tokens--;if(!draw())return;if(!await ensurePlayable())return;save();renderGame();await playUri(G.cur.uri);
 }
-function reveal(){if(G.slot==null)return toast('Elige primero dónde colocarla');G.phase='reveal';editYear=false;save();renderGame()}
+function reveal(){if(G.slot==null)return toast('Elige primero dónde colocarla');if(G.thief!=null&&G.stealSlot==null)return toast('Elige el hueco del robo o cancélalo');G.phase='reveal';editYear=false;save();renderGame()}
 async function nextTurn(){
-  const p=P(),ok=isOk();
+  const p=P(),ok=isOk(),st=!ok&&stealOk(),th=G.thief!=null?G.players[G.thief]:null;
   if(ok)p.cards.push(G.cur);
+  if(th)th.tokens--;
+  if(st)th.cards.push(G.cur);
   if(G.bonus)p.tokens=Math.min(5,p.tokens+1);
-  G.cur=null;G.slot=null;G.bonus=false;
+  const ti=G.thief;
+  G.cur=null;G.slot=null;G.bonus=false;G.thief=null;G.stealSlot=null;
   if(p.cards.length>=G.target){G.phase='end';G.winner=G.turn}
+  else if(st&&th.cards.length>=G.target){G.phase='end';G.winner=ti}
   else{G.turn=(G.turn+1)%G.players.length;G.phase='idle'}
   save();await stopMusic();renderGame();scrollTo({top:0,behavior:'smooth'});
 }
@@ -504,11 +511,17 @@ function renderGame(){
   }else if(G.phase==='guess'){
     card=`<div class="card"><div class="vinyl ${playing?'spin':''}"><span>?</span></div></div>`;
     extra=`<div class="tools"><button class="ghost" id="pp" type="button">${playing?'⏸ Pausa':'▶ Reanudar'}</button><button class="ghost" id="rp" type="button">↺ Desde el inicio</button><button class="ghost" id="sk" type="button" ${p.tokens<1?'disabled':''}>Saltar (−1 🪙)</button></div>`;
+    if(G.slot!=null){
+      const rivals=G.players.map((q,i)=>({q,i})).filter(x=>x.i!==G.turn);
+      extra+=G.thief==null
+        ?`<div class="panel"><h2>¿Alguien quiere robar?</h2><p class="mute">Si otro equipo cree que va en otro hueco, puede apostar 1 🪙. Si ${esc(p.name)} falla y el robo acierta, la carta es para quien roba.</p><div class="tools">${rivals.map(x=>`<button class="ghost" data-th="${x.i}" type="button" ${x.q.tokens<1?'disabled':''}>🪙 Roba ${esc(x.q.name)}</button>`).join('')}</div></div>`
+        :`<div class="panel"><h2>🪙 Roba ${esc(G.players[G.thief].name)}</h2><p class="mute">${G.stealSlot==null?'Toca en la línea de tiempo el hueco donde creéis que va (distinto del elegido).':'Hueco del robo elegido. Podéis cambiarlo tocando otro.'}</p><button class="ghost" id="cth" type="button">Cancelar robo</button></div>`;
+    }
     bar(`<button class="pink" id="rv" type="button" ${G.slot==null?'disabled':''}>Revelar</button>`);$('#rv').onclick=reveal;
   }else{
-    const c=G.cur,ok=isOk();
+    const c=G.cur,ok=isOk(),th=G.thief!=null?G.players[G.thief]:null,st=!ok&&stealOk();
     card=`<div class="card rev">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div class="info"><div class="yr">${esc(yr(c))}</div><div class="t">${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
-    extra=`<div class="res ${ok?'ok':'ko'}">${ok?'¡Correcto! Se queda la carta':'Fallo. La carta se descarta'}</div>
+    extra=`<div class="res ${ok||st?'ok':'ko'}">${ok?'¡Correcto! Se queda la carta'+(th?` · ${esc(th.name)} pierde su 🪙`:''):st?`¡Robo! La carta es para ${esc(th.name)}`:'Fallo. La carta se descarta'+(th?` · ${esc(th.name)} también falla y pierde su 🪙`:'')}</div>
       <div class="tools"><button class="ghost" id="bn" type="button">${G.bonus?'✓ +1 ficha (título y artista)':'Acertó título y artista: +1 🪙'}</button><button class="ghost" id="ey" type="button">Corregir año</button><button class="ghost" id="pp" type="button">${playing?'⏸ Pausa':'▶ Seguir oyendo'}</button></div>
       ${editYear?`<div class="panel"><label for="yIn">Año real de la canción original</label><div class="row"><input id="yIn" type="number" inputmode="numeric" min="1900" max="2100" value="${esc(yr(c))}"><button id="ySave" type="button" style="flex:none">Guardar</button></div><p class="mute">Spotify a veces da el año de una remasterización. Tu corrección se recuerda para próximas partidas.</p></div>`:''}`;
     bar('<button class="pink" id="nx" type="button">Siguiente turno</button>');$('#nx').onclick=nextTurn;
@@ -517,6 +530,8 @@ function renderGame(){
   const on=(id,f)=>{const el=$('#'+id);if(el)el.onclick=f};
   on('pp',togglePause);on('rp',()=>playUri(G.cur.uri));on('sk',skip);
   on('bn',()=>{G.bonus=!G.bonus;save();renderGame()});
+  on('cth',()=>{G.thief=null;G.stealSlot=null;save();renderGame()});
+  for(const b of document.querySelectorAll('[data-th]'))b.onclick=()=>{G.thief=+b.dataset.th;G.stealSlot=null;save();renderGame();$('#tl').scrollIntoView({behavior:'smooth'})};
   on('ey',()=>{editYear=!editYear;renderGame();setTimeout(()=>$('#yIn')?.focus(),50)});
   on('ySave',()=>{const v=parseInt($('#yIn').value,10);if(!(v>=1900&&v<=2100))return toast('Año no válido');years[G.cur.id]=v;LS.set('hx_years',years);editYear=false;save();renderGame()});
   renderTimeline(p,G.phase==='guess');
@@ -527,7 +542,7 @@ function renderTimeline(p,slots){
   $('#tlTitle').textContent='Línea de tiempo de '+p.name;
   $('#tlHint').textContent=slots?'Toca el hueco donde crees que va la canción.':G.phase==='reveal'?'':'';
   const card=(x,cls='')=>`<li><div class="tc ${cls}"><div class="y">${esc(yr(x))}</div><div class="n"><div><b>${esc(x.title)}</b></div><div class="mute">${esc(x.artist)}</div></div></div></li>`;
-  const slot=i=>`<li><button type="button" class="slot ${G.slot===i?'sel':''}" data-s="${i}">${G.slot===i?'▸ Aquí':i===0?'Antes de todas':i===c.length?'Después de todas':'Entre estas dos'}</button></li>`;
+  const slot=i=>`<li><button type="button" class="slot ${G.slot===i?'sel':G.stealSlot===i?'st':''}" data-s="${i}">${G.slot===i?'▸ '+esc(p.name):G.stealSlot===i?'🪙 Robo de '+esc(G.players[G.thief].name):i===0?'Antes de todas':i===c.length?'Después de todas':'Entre estas dos'}</button></li>`;
   let h='';
   if(G.phase==='reveal'){
     const ok=isOk();
@@ -539,7 +554,9 @@ function renderTimeline(p,slots){
   }
   $('#tl').innerHTML=h;
 }
-$('#tl').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b||G.phase!=='guess')return;G.slot=+b.dataset.s;save();renderGame()});
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b||G.phase!=='guess')return;const s=+b.dataset.s;
+  if(G.thief!=null){if(s===G.slot)return toast('El robo tiene que ir en un hueco distinto');G.stealSlot=s}else G.slot=s;
+  save();renderGame()});
 $('#menuBtn').onclick=()=>{menuOpen=!menuOpen;renderGame()};
 $('#mNew').onclick=async()=>{menuOpen=false;await stopMusic();G=null;LS.del('hx_game');openLobby()};
 $('#mOut').onclick=()=>{menuOpen=false;logout()};
